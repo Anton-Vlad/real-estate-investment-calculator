@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Real Estate Investment ROI · Romania</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --ink:#1d2330; --muted:#6b7280; --line:#e6e8ec;
+    --accent:#2563eb; --accent-soft:#e8f0fe;
+    --tenancy:#0f6e56; --tenancy-soft:#e1f5ee;
+    --airbnb:#185fa5; --airbnb-soft:#e6f1fb;
+    --good:#0f9d58; --bad:#d23f31; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:14px; line-height:1.5;
+  }
+  header{
+    position:sticky; top:0; z-index:20; background:var(--panel);
+    border-bottom:1px solid var(--line); padding:12px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-weight:600; font-size:16px}
+  .brand small{font-weight:400; color:var(--muted); font-size:12px}
+  .toolbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+  .seg button{border:0; background:transparent; padding:7px 12px; cursor:pointer; font-size:13px; color:var(--muted)}
+  .seg button.on{background:var(--accent); color:#fff}
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line);
+    background:var(--panel); border-radius:8px; padding:7px 12px; cursor:pointer; font-size:13px; color:var(--ink);
+  }
+  .btn:hover{background:#f0f2f5}
+  .btn.primary{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .layout{display:grid; grid-template-columns:340px 1fr; gap:18px; padding:18px; align-items:start; max-width:1320px; margin:0 auto}
+  @media (max-width:880px){ .layout{grid-template-columns:1fr} }
+
+  /* Inputs */
+  .inputs{display:flex; flex-direction:column; gap:12px; position:sticky; top:70px}
+  @media (max-width:880px){ .inputs{position:static} }
+  details.group{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden}
+  details.group>summary{
+    list-style:none; cursor:pointer; padding:12px 14px; font-weight:600; font-size:13px;
+    display:flex; align-items:center; justify-content:space-between; user-select:none;
+  }
+  details.group>summary::-webkit-details-marker{display:none}
+  details.group>summary .chev{color:var(--muted); transition:transform .15s}
+  details.group[open]>summary .chev{transform:rotate(90deg)}
+  .group-body{padding:4px 14px 14px}
+  .field{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:5px 0}
+  .field label{color:var(--muted); font-size:12.5px; display:flex; align-items:center; gap:5px}
+  .field .unit{color:var(--muted); font-size:11px; min-width:34px; text-align:right}
+  .field input[type=text], .field input[type=number]{
+    width:110px; text-align:right; border:1px solid var(--line); border-radius:7px;
+    padding:6px 8px; font-size:13px; font-variant-numeric:tabular-nums; background:#fff; color:var(--ink);
+  }
+  .field input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .field input[type=checkbox]{width:16px; height:16px; accent-color:var(--accent)}
+  .hint{cursor:help; color:#b6bcc6; font-weight:700; font-size:11px; border:1px solid #d7dbe2; border-radius:50%; width:14px; height:14px; display:inline-flex; align-items:center; justify-content:center}
+  .scenario-grid{display:grid; grid-template-columns:1fr 78px 78px; gap:6px 8px; align-items:center}
+  .scenario-grid .h{font-size:11px; color:var(--muted); font-weight:600; text-align:right}
+  .scenario-grid .rl{font-size:12px; color:var(--muted)}
+  .scenario-grid input{width:100%; text-align:right; border:1px solid var(--line); border-radius:6px; padding:5px 6px; font-size:12.5px; background:#fff}
+
+  /* Results */
+  .results{display:flex; flex-direction:column; gap:18px; min-width:0}
+  .kpis{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media (max-width:560px){ .kpis{grid-template-columns:1fr} }
+  .kpi{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px}
+  .kpi.tenancy{border-top:3px solid var(--tenancy)}
+  .kpi.airbnb{border-top:3px solid var(--airbnb)}
+  .kpi h3{margin:0 0 12px; font-size:13px; display:flex; align-items:center; gap:7px}
+  .kpi h3 .dot{width:9px; height:9px; border-radius:50%}
+  .kpi .roi-row{display:flex; gap:18px; margin-bottom:10px}
+  .kpi .roi-row .b{font-size:11px; color:var(--muted)}
+  .kpi .roi-row .v{font-size:25px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.1}
+  .kpi .v.opt{color:var(--accent)}
+  .kpi .sub{display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:10px}
+  .kpi .sub b{color:var(--ink); font-weight:600}
+  .badge-win{margin-left:auto; font-size:10.5px; background:var(--accent-soft); color:var(--accent); padding:2px 8px; border-radius:20px; font-weight:600}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px}
+  .card h4{margin:0 0 4px; font-size:14px}
+  .card .cap{color:var(--muted); font-size:12px; margin:0 0 12px}
+  .chart-wrap{position:relative; height:300px}
+  .chart-wrap.short{height:260px}
+
+  .table-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+  select{border:1px solid var(--line); border-radius:8px; padding:7px 10px; font-size:13px; background:#fff; color:var(--ink)}
+  .tbl-scroll{overflow-x:auto}
+  table{border-collapse:collapse; width:100%; font-size:12.5px; font-variant-numeric:tabular-nums}
+  th,td{padding:7px 9px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--muted); font-weight:600; font-size:11.5px; position:sticky; top:0; background:var(--panel)}
+  tbody tr:hover{background:#fafbfc}
+  td.pos{color:var(--good)} td.neg{color:var(--bad)}
+  tr.sale td{background:var(--accent-soft); font-weight:600}
+  .foot{color:var(--muted); font-size:11.5px; text-align:center; padding:10px 18px 28px; max-width:1320px; margin:0 auto}
+  .foot a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">🏠 Real Estate ROI <small>Romania · tenancy vs Airbnb</small></div>
+  <div class="toolbar">
+    <input id="propName" type="text" style="width:150px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px" placeholder="Property name" />
+    <div class="seg" id="currencySeg">
+      <button data-cur="EUR" class="on">EUR €</button>
+      <button data-cur="RON">RON lei</button>
+    </div>
+    <button class="btn" id="saveBtn" title="Download current scenario as a JSON file">💾 Save</button>
+    <button class="btn" id="loadBtn" title="Load a saved JSON file">📂 Load</button>
+    <button class="btn" id="resetBtn" title="Reset to Romanian defaults">↺ Reset</button>
+    <input id="fileInput" type="file" accept="application/json,.json" hidden />
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ============ INPUTS ============ -->
+  <aside class="inputs" id="inputs"></aside>
+
+  <!-- ============ RESULTS ============ -->
+  <main class="results">
+    <section class="kpis" id="kpis"></section>
+
+    <section class="card">
+      <h4>Cumulative ROI over time</h4>
+      <p class="cap">Total return on cash invested (cash flow + equity), mark-to-market by year. Final-year sale is reflected in the KPI cards above.</p>
+      <div class="chart-wrap"><canvas id="roiChart"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h4>Annual net cash flow <span style="font-weight:400;color:var(--muted);font-size:12px">· realistic scenario</span></h4>
+      <p class="cap">After mortgage, operating costs and taxes — money in your pocket each year.</p>
+      <div class="chart-wrap short"><canvas id="cashChart"></canvas></div>
+    </section>
+
+    <section class="card">
+      <div class="table-head">
+        <div><h4 style="margin:0">Year-by-year breakdown</h4></div>
+        <select id="tableSel">
+          <option value="tenancy|realistic">Tenancy · realistic</option>
+          <option value="tenancy|optimistic">Tenancy · optimistic</option>
+          <option value="airbnb|realistic">Airbnb · realistic</option>
+          <option value="airbnb|optimistic">Airbnb · optimistic</option>
+        </select>
+      </div>
+      <div class="tbl-scroll"><table id="yearTable"></table></div>
+    </section>
+  </main>
+</div>
+
+<p class="foot">
+  All figures are estimates with editable Romanian-default assumptions — verify tax rules with an accountant; they change yearly.
+  No data leaves your browser. Save produces a JSON file you can share and re-open here.
+</p>
+
+<script>
+"use strict";
+
+/* =========================================================
+   1. STATE + ROMANIAN DEFAULTS
+   ========================================================= */
+const SCHEMA_VERSION = 1;
+
+function defaults(){
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    meta: { name: "Apartment Cluj", currency: "EUR", ronEurRate: 4.97 },
+    property: { price: 120000, renovation: 8000, acquisitionCostsPct: 1.5, agencyCommissionPct: 2 },
+    financing: { downPaymentPct: 25, interestRate: 6.5, termYears: 25 },
+    tenancy: { monthlyRent: 550, mgmtMaintenancePct: 8 },
+    airbnb: { nightlyRate: 55, platformFeePct: 15, cleaningMonthly: 120, utilitiesMonthly: 90, mgmtPct: 18 },
+    operating: { propertyTaxPct: 0.1, insuranceAnnual: 120, hoaMonthly: 40 },
+    tax: { tenancyIncomeTaxPct: 10, cassEnabled: false, cassAnnual: 0, airbnbEffectiveTaxPct: 3 },
+    scenarios: {
+      realistic:  { appreciationPct: 3, rentGrowthPct: 5, vacancyPct: 5, occupancyPct: 55, costInflationPct: 5 },
+      optimistic: { appreciationPct: 6, rentGrowthPct: 7, vacancyPct: 2, occupancyPct: 70, costInflationPct: 4 }
+    },
+    exit: { sellingCostsPct: 3, sellerTransferTaxPct: 1 },
+    horizonYears: 10
+  };
+}
+
+// Monetary fields (used when converting currency). Path => true
+const MONEY_PATHS = [
+  "property.price","property.renovation","operating.insuranceAnnual","operating.hoaMonthly",
+  "tenancy.monthlyRent","airbnb.nightlyRate","airbnb.cleaningMonthly","airbnb.utilitiesMonthly",
+  "tax.cassAnnual"
+];
+
+let state = defaults();
+
+/* =========================================================
+   2. AMORTIZATION (loan is scenario-independent)
+   ========================================================= */
+function amortization(loanAmount, annualRatePct, termYears, horizonYears){
+  const r = annualRatePct/100/12;
+  const n = Math.round(termYears*12);
+  const monthly = r > 0 ? loanAmount * r / (1 - Math.pow(1+r, -n)) : loanAmount / n;
+  let balance = loanAmount;
+  const yearly = [];
+  for (let y=1; y<=horizonYears; y++){
+    let interestY=0, principalY=0, paymentY=0;
+    for (let m=1; m<=12; m++){
+      const monthIndex=(y-1)*12+m;
+      if (monthIndex<=n && balance>1e-6){
+        const interest = balance*r;
+        let principal = monthly - interest;
+        if (principal > balance) principal = balance;
+        balance -= principal;
+        interestY += interest; principalY += principal; paymentY += interest + principal;
+      }
+    }
+    yearly.push({ interest:interestY, principal:principalY, payment:paymentY, balance:Math.max(balance,0) });
+  }
+  return { monthly, yearly };
+}
+
+/* =========================================================
+   3. CALC ENGINE (pure)
+   ========================================================= */
+function calcStrategy(s, strategy, scenarioKey){
+  const sc = s.scenarios[scenarioKey];
+  const price = s.property.price;
+  const acquisitionCosts = price * s.property.acquisitionCostsPct/100;
+  const agencyCost = price * s.property.agencyCommissionPct/100;
+  const renovation = s.property.renovation;
+  const downPayment = price * s.financing.downPaymentPct/100;
+  const loanAmount = Math.max(price - downPayment, 0);
+  const cashInvested = downPayment + acquisitionCosts + agencyCost + renovation;
+
+  const amort = amortization(loanAmount, s.financing.interestRate, s.financing.termYears, s.horizonYears);
+
+  const years = [];
+  let cumulativeCash = 0;
+  let breakEvenYear = null;
+
+  for (let t=1; t<=s.horizonYears; t++){
+    const inflF = Math.pow(1 + sc.costInflationPct/100, t-1);
+    const growF = Math.pow(1 + sc.rentGrowthPct/100, t-1);
+    const propertyValue = price * Math.pow(1 + sc.appreciationPct/100, t);
+
+    // shared operating costs
+    const propertyTax = propertyValue * s.operating.propertyTaxPct/100;
+    const insurance = s.operating.insuranceAnnual * inflF;
+    const hoa = s.operating.hoaMonthly * 12 * inflF;
+
+    let gross, operating, tax, extraDetail;
+
+    if (strategy === "tenancy"){
+      gross = s.tenancy.monthlyRent * 12 * growF * (1 - sc.vacancyPct/100);
+      const mgmt = gross * s.tenancy.mgmtMaintenancePct/100;
+      operating = mgmt + propertyTax + insurance + hoa;
+      const incomeTax = gross * s.tax.tenancyIncomeTaxPct/100;
+      const cass = s.tax.cassEnabled ? s.tax.cassAnnual * inflF : 0;
+      tax = incomeTax + cass;
+    } else {
+      gross = s.airbnb.nightlyRate * 365 * (sc.occupancyPct/100) * growF;
+      const platformFee = gross * s.airbnb.platformFeePct/100;
+      const cleaning = s.airbnb.cleaningMonthly * 12 * inflF;
+      const utilities = s.airbnb.utilitiesMonthly * 12 * inflF;
+      const mgmt = gross * s.airbnb.mgmtPct/100;
+      operating = platformFee + cleaning + utilities + mgmt + propertyTax + insurance + hoa;
+      tax = gross * s.tax.airbnbEffectiveTaxPct/100;
+    }
+
+    const mortgage = amort.yearly[t-1].payment;
+    const principal = amort.yearly[t-1].principal;
+    const loanBalance = amort.yearly[t-1].balance;
+    const netCashFlow = gross - operating - mortgage - tax;
+    cumulativeCash += netCashFlow;
+    const equity = propertyValue - loanBalance;
+    const totalReturn = (cumulativeCash + equity - cashInvested) / cashInvested * 100;
+
+    if (breakEvenYear === null && totalReturn >= 0) breakEvenYear = t;
+
+    years.push({
+      t, gross, operating, mortgage, principal, tax, netCashFlow,
+      cumulativeCash, propertyValue, loanBalance, equity, totalReturn
+    });
+  }
+
+  // Exit / sale at final year
+  const last = years[years.length-1];
+  const sellingCosts = last.propertyValue * s.exit.sellingCostsPct/100;
+  const sellerTax = last.propertyValue * s.exit.sellerTransferTaxPct/100;
+  const netSaleProceeds = last.propertyValue - sellingCosts - sellerTax - last.loanBalance;
+  const finalReturnWithSale = (last.cumulativeCash + netSaleProceeds - cashInvested) / cashInvested * 100;
+
+  // KPIs
+  const y1 = years[0];
+  const grossYield = y1.gross / price * 100;
+  const netYield = (y1.gross - y1.operating - y1.tax) / price * 100;
+  const avgCoC = years.reduce((a,y)=> a + y.netCashFlow/cashInvested*100, 0) / years.length;
+
+  return {
+    years, cashInvested, monthlyMortgage: amort.monthly,
+    sale: { sellingCosts, sellerTax, netSaleProceeds, value:last.propertyValue },
+    kpi: { finalReturnWithSale, finalReturnPaper:last.totalReturn, breakEvenYear, grossYield, netYield, avgCoC }
+  };
+}
+
+function buildResults(s){
+  return {
+    tenancy: { realistic: calcStrategy(s,"tenancy","realistic"), optimistic: calcStrategy(s,"tenancy","optimistic") },
+    airbnb:  { realistic: calcStrategy(s,"airbnb","realistic"),  optimistic: calcStrategy(s,"airbnb","optimistic") }
+  };
+}
+
+/* =========================================================
+   4. FORMATTING HELPERS
+   ========================================================= */
+function fmtMoney(v){
+  const cur = state.meta.currency;
+  return new Intl.NumberFormat(cur==="EUR"?"de-DE":"ro-RO",
+    { style:"currency", currency:cur, maximumFractionDigits:0 }).format(Math.round(v));
+}
+function fmtPct(v, d=0){ return (v>=0?"+":"") + v.toFixed(d) + "%"; }
+function curSymbol(){ return state.meta.currency==="EUR" ? "€" : "lei"; }
+
+/* =========================================================
+   5. INPUT PANEL (declarative build)
+   ========================================================= */
+const GROUPS = [
+  { title:"Property & purchase", open:true, fields:[
+    { path:"property.price", label:"Purchase price", money:true },
+    { path:"property.renovation", label:"Renovation / furnishing", money:true, hint:"Airbnb usually needs more" },
+    { path:"property.acquisitionCostsPct", label:"Acquisition costs", unit:"%", hint:"Notary + land registry (intabulare). No buyer transfer tax in RO." },
+    { path:"property.agencyCommissionPct", label:"Agency commission", unit:"%" }
+  ]},
+  { title:"Financing (mortgage)", open:true, fields:[
+    { path:"financing.downPaymentPct", label:"Down payment", unit:"%" },
+    { path:"financing.interestRate", label:"Interest rate", unit:"%" },
+    { path:"financing.termYears", label:"Loan term", unit:"yrs" }
+  ]},
+  { title:"Tenancy (long-term)", open:true, fields:[
+    { path:"tenancy.monthlyRent", label:"Monthly rent", money:true },
+    { path:"tenancy.mgmtMaintenancePct", label:"Mgmt + maintenance", unit:"%", hint:"% of rent" }
+  ]},
+  { title:"Airbnb (short-term)", open:false, fields:[
+    { path:"airbnb.nightlyRate", label:"Avg nightly rate", money:true },
+    { path:"airbnb.platformFeePct", label:"Platform fee", unit:"%", hint:"Airbnb / Booking" },
+    { path:"airbnb.cleaningMonthly", label:"Cleaning / month", money:true },
+    { path:"airbnb.utilitiesMonthly", label:"Utilities / month", money:true, hint:"Landlord pays in short-term" },
+    { path:"airbnb.mgmtPct", label:"Management", unit:"%", hint:"Co-host / management fee" }
+  ]},
+  { title:"Operating (both)", open:false, fields:[
+    { path:"operating.propertyTaxPct", label:"Property tax", unit:"%", hint:"Impozit pe clădiri, annual, % of value" },
+    { path:"operating.insuranceAnnual", label:"Insurance / year", money:true },
+    { path:"operating.hoaMonthly", label:"HOA / month", money:true, hint:"Întreținere / building fees" }
+  ]},
+  { title:"Taxes (Romania)", open:false, fields:[
+    { path:"tax.tenancyIncomeTaxPct", label:"Tenancy income tax", unit:"%", hint:"Impozit pe venit din chirii (flat 10%)" },
+    { path:"tax.cassEnabled", label:"Apply CASS (health)", checkbox:true, hint:"10% health contribution if annual rental income exceeds min-wage thresholds" },
+    { path:"tax.cassAnnual", label:"CASS amount / year", money:true, hint:"Annual CASS in chosen currency (if applicable)" },
+    { path:"tax.airbnbEffectiveTaxPct", label:"Airbnb effective tax", unit:"%", hint:"Stand-in for normă de venit / real system + VAT. Location-dependent." }
+  ]},
+  { title:"Exit / sale at horizon", open:false, fields:[
+    { path:"exit.sellingCostsPct", label:"Selling costs", unit:"%", hint:"Agency + notary at sale" },
+    { path:"exit.sellerTransferTaxPct", label:"Seller transfer tax", unit:"%", hint:"Income tax on sale (editable)" }
+  ]},
+  { title:"Horizon", open:false, fields:[
+    { path:"horizonYears", label:"Projection length", unit:"yrs" }
+  ]}
+];
+
+function getPath(obj, path){ return path.split(".").reduce((o,k)=>o[k], obj); }
+function setPath(obj, path, val){
+  const keys = path.split("."); const last = keys.pop();
+  keys.reduce((o,k)=>o[k], obj)[last] = val;
+}
+
+function buildInputs(){
+  const root = document.getElementById("inputs");
+  root.innerHTML = "";
+
+  GROUPS.forEach(g=>{
+    const det = document.createElement("details");
+    det.className = "group"; det.open = g.open;
+    det.innerHTML = `<summary>${g.title}<span class="chev">▸</span></summary>`;
+    const body = document.createElement("div"); body.className="group-body";
+    det.appendChild(body);
+    root.appendChild(det);
+    g.fields.forEach(f=> body.appendChild(buildField(f)) );
+  });
+
+  // Scenario editor
+  const det = document.createElement("details");
+  det.className="group"; det.open=true;
+  det.innerHTML = `<summary>Scenario drivers<span class="chev">▸</span></summary>`;
+  const body = document.createElement("div"); body.className="group-body";
+  det.appendChild(body);
+
+  const rows = [
+    ["appreciationPct","Property appreciation /yr","%"],
+    ["rentGrowthPct","Rent / nightly growth /yr","%"],
+    ["vacancyPct","Vacancy (tenancy)","%"],
+    ["occupancyPct","Occupancy (Airbnb)","%"],
+    ["costInflationPct","Cost inflation /yr","%"]
+  ];
+  const grid = document.createElement("div"); grid.className="scenario-grid";
+  grid.innerHTML = `<div></div><div class="h">Realistic</div><div class="h">Optimistic</div>`;
+  rows.forEach(([key,label,unit])=>{
+    const lab = document.createElement("div"); lab.className="rl"; lab.textContent=label;
+    grid.appendChild(lab);
+    ["realistic","optimistic"].forEach(scn=>{
+      const inp = document.createElement("input");
+      inp.type="number"; inp.step="0.1"; inp.value=state.scenarios[scn][key];
+      inp.addEventListener("input", ()=>{ state.scenarios[scn][key]=numVal(inp); render(); });
+      grid.appendChild(inp);
+    });
+  });
+  body.appendChild(grid);
+  root.appendChild(det);
+}
+
+function numVal(inp){ const n=parseFloat(inp.value); return isNaN(n)?0:n; }
+
+function buildField(f){
+  const row = document.createElement("div"); row.className="field";
+  const lab = document.createElement("label");
+  lab.innerHTML = f.label + (f.hint? ` <span class="hint" title="${f.hint}">?</span>`:"");
+  row.appendChild(lab);
+
+  const right = document.createElement("div");
+  right.style.display="flex"; right.style.alignItems="center"; right.style.gap="6px";
+
+  if (f.checkbox){
+    const cb = document.createElement("input"); cb.type="checkbox";
+    cb.checked = !!getPath(state, f.path);
+    cb.addEventListener("change", ()=>{ setPath(state, f.path, cb.checked); render(); });
+    right.appendChild(cb);
+  } else {
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.step = f.money ? "1" : "0.1";
+    inp.dataset.path = f.path; if (f.money) inp.dataset.money = "1";
+    inp.value = getPath(state, f.path);
+    inp.addEventListener("input", ()=>{ setPath(state, f.path, numVal(inp)); render(); });
+    right.appendChild(inp);
+    const unit = document.createElement("span"); unit.className="unit";
+    unit.textContent = f.money ? curSymbol() : (f.unit||"");
+    if (f.money) unit.dataset.curUnit="1";
+    right.appendChild(unit);
+  }
+  row.appendChild(right);
+  return row;
+}
+
+// refresh field values in-place (after currency convert / load / reset)
+function refreshInputs(){
+  document.querySelectorAll("input[data-path]").forEach(inp=>{
+    inp.value = getPath(state, inp.dataset.path);
+  });
+  document.querySelectorAll("span[data-cur-unit]").forEach(u=> u.textContent = curSymbol());
+  document.getElementById("propName").value = state.meta.name;
+}
+
+/* =========================================================
+   6. RENDER (KPIs, charts, table)
+   ========================================================= */
+let roiChart, cashChart;
+
+function render(){
+  const R = buildResults(state);
+  renderKpis(R);
+  renderRoiChart(R);
+  renderCashChart(R);
+  renderTable(R);
+}
+
+function renderKpis(R){
+  const tWin = R.tenancy.realistic.kpi.finalReturnWithSale;
+  const aWin = R.airbnb.realistic.kpi.finalReturnWithSale;
+  const winner = aWin >= tWin ? "airbnb" : "tenancy";
+
+  const card = (key, name, color) => {
+    const rl = R[key].realistic.kpi, op = R[key].optimistic.kpi;
+    const isWin = key===winner;
+    return `
+      <div class="kpi ${key}">
+        <h3><span class="dot" style="background:${color}"></span>${name}
+          ${isWin? '<span class="badge-win">Higher ROI</span>':''}</h3>
+        <div class="roi-row">
+          <div><div class="b">ROI realistic <span style="color:#9aa1ad">(w/ sale)</span></div>
+               <div class="v">${fmtPct(rl.finalReturnWithSale)}</div></div>
+          <div><div class="b">ROI optimistic</div>
+               <div class="v opt">${fmtPct(op.finalReturnWithSale)}</div></div>
+        </div>
+        <div class="sub">
+          <span>Break-even <b>${rl.breakEvenYear? "yr "+rl.breakEvenYear : "—"}</b></span>
+          <span>Net yield <b>${rl.netYield.toFixed(1)}%</b></span>
+          <span>Gross yield <b>${rl.grossYield.toFixed(1)}%</b></span>
+          <span>Avg cash/cash <b>${rl.avgCoC.toFixed(1)}%</b></span>
+        </div>
+      </div>`;
+  };
+  document.getElementById("kpis").innerHTML =
+    card("tenancy","Tenancy (long-term)","#0f6e56") +
+    card("airbnb","Airbnb (short-term)","#185fa5");
+}
+
+const SERIES_META = [
+  { key:"airbnb",  scn:"optimistic", label:"Airbnb · optimistic",  color:"#378ADD", dash:[6,4] },
+  { key:"airbnb",  scn:"realistic",  label:"Airbnb · realistic",   color:"#185fa5", dash:[] },
+  { key:"tenancy", scn:"optimistic", label:"Tenancy · optimistic", color:"#1D9E75", dash:[6,4] },
+  { key:"tenancy", scn:"realistic",  label:"Tenancy · realistic",  color:"#0f6e56", dash:[] }
+];
+
+function renderRoiChart(R){
+  const labels = R.tenancy.realistic.years.map(y=>"Yr "+y.t);
+  const datasets = SERIES_META.map(m=>({
+    label:m.label,
+    data:R[m.key][m.scn].years.map(y=> +y.totalReturn.toFixed(1)),
+    borderColor:m.color, backgroundColor:m.color, borderDash:m.dash,
+    borderWidth:2.4, tension:0.25, pointRadius:0, pointHoverRadius:4
+  }));
+  const cfg = {
+    type:"line",
+    data:{ labels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
+      plugins:{
+        legend:{ labels:{ usePointStyle:true, boxWidth:8, font:{size:12} } },
+        tooltip:{ callbacks:{ label:c=>`${c.dataset.label}: ${c.parsed.y>=0?"+":""}${c.parsed.y}%` } }
+      },
+      scales:{
+        y:{ ticks:{ callback:v=>v+"%" }, grid:{color:"#eef0f3"} },
+        x:{ grid:{display:false} }
+      }
+    }
+  };
+  if (roiChart) roiChart.destroy();
+  roiChart = new Chart(document.getElementById("roiChart"), cfg);
+}
+
+function renderCashChart(R){
+  const labels = R.tenancy.realistic.years.map(y=>"Yr "+y.t);
+  const cfg = {
+    type:"bar",
+    data:{ labels, datasets:[
+      { label:"Tenancy", data:R.tenancy.realistic.years.map(y=>Math.round(y.netCashFlow)), backgroundColor:"#0f6e56" },
+      { label:"Airbnb",  data:R.airbnb.realistic.years.map(y=>Math.round(y.netCashFlow)),  backgroundColor:"#185fa5" }
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ labels:{ usePointStyle:true, boxWidth:8, font:{size:12} } },
+        tooltip:{ callbacks:{ label:c=>`${c.dataset.label}: ${fmtMoney(c.parsed.y)}` } }
+      },
+      scales:{
+        y:{ ticks:{ callback:v=>fmtMoney(v) }, grid:{color:"#eef0f3"} },
+        x:{ grid:{display:false} }
+      }
+    }
+  };
+  if (cashChart) cashChart.destroy();
+  cashChart = new Chart(document.getElementById("cashChart"), cfg);
+}
+
+function renderTable(R){
+  const [key,scn] = document.getElementById("tableSel").value.split("|");
+  const res = R[key][scn];
+  const cls = v => v>=0 ? "pos":"neg";
+  let rows = res.years.map(y=>`
+    <tr>
+      <td>Year ${y.t}</td>
+      <td>${fmtMoney(y.gross)}</td>
+      <td>${fmtMoney(y.operating)}</td>
+      <td>${fmtMoney(y.mortgage)}</td>
+      <td>${fmtMoney(y.tax)}</td>
+      <td class="${cls(y.netCashFlow)}">${fmtMoney(y.netCashFlow)}</td>
+      <td class="${cls(y.cumulativeCash)}">${fmtMoney(y.cumulativeCash)}</td>
+      <td>${fmtMoney(y.propertyValue)}</td>
+      <td>${fmtMoney(y.equity)}</td>
+      <td class="${cls(y.totalReturn)}">${fmtPct(y.totalReturn)}</td>
+    </tr>`).join("");
+
+  const s = res.sale;
+  rows += `<tr class="sale">
+      <td>Sale at exit</td>
+      <td colspan="3" style="text-align:left;color:var(--muted);font-weight:400">
+        value ${fmtMoney(s.value)} − costs ${fmtMoney(s.sellingCosts+s.sellerTax)} − loan ${fmtMoney(res.years[res.years.length-1].loanBalance)}</td>
+      <td colspan="2" style="text-align:left">net proceeds ${fmtMoney(s.netSaleProceeds)}</td>
+      <td colspan="3" style="text-align:right;color:var(--muted);font-weight:400">ROI incl. sale →</td>
+      <td class="${cls(res.kpi.finalReturnWithSale)}">${fmtPct(res.kpi.finalReturnWithSale)}</td>
+    </tr>`;
+
+  document.getElementById("yearTable").innerHTML = `
+    <thead><tr>
+      <th>Period</th><th>Gross income</th><th>Operating</th><th>Mortgage</th><th>Tax</th>
+      <th>Net cash flow</th><th>Cumulative</th><th>Property value</th><th>Equity</th><th>ROI</th>
+    </tr></thead><tbody>${rows}</tbody>`;
+}
+
+/* =========================================================
+   7. CURRENCY TOGGLE
+   ========================================================= */
+function setCurrency(cur){
+  if (cur === state.meta.currency) return;
+  const rate = state.meta.ronEurRate || 4.97;
+  const factor = (state.meta.currency==="EUR" && cur==="RON") ? rate
+               : (state.meta.currency==="RON" && cur==="EUR") ? 1/rate : 1;
+  MONEY_PATHS.forEach(p => setPath(state, p, Math.round(getPath(state,p)*factor)) );
+  state.meta.currency = cur;
+  document.querySelectorAll("#currencySeg button").forEach(b=> b.classList.toggle("on", b.dataset.cur===cur));
+  refreshInputs();
+  render();
+}
+
+/* =========================================================
+   8. SAVE / LOAD JSON
+   ========================================================= */
+function saveJson(){
+  state.meta.name = document.getElementById("propName").value || "scenario";
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safe = state.meta.name.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = `roi-${safe}-${date}.json`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function loadJson(file){
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if (!data.schemaVersion || !data.property) throw new Error("Not a valid scenario file");
+      state = Object.assign(defaults(), data); // shallow merge keeps forward-compat
+      // ensure nested defaults exist
+      const d = defaults();
+      for (const k of Object.keys(d)) if (typeof d[k]==="object" && !Array.isArray(d[k]))
+        state[k] = Object.assign({}, d[k], state[k]);
+      state.scenarios.realistic = Object.assign({}, d.scenarios.realistic, (data.scenarios||{}).realistic);
+      state.scenarios.optimistic = Object.assign({}, d.scenarios.optimistic, (data.scenarios||{}).optimistic);
+      document.querySelectorAll("#currencySeg button").forEach(b=> b.classList.toggle("on", b.dataset.cur===state.meta.currency));
+      buildInputs(); refreshInputs(); render();
+    }catch(err){ alert("Could not load file: "+err.message); }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================
+   9. WIRING
+   ========================================================= */
+document.getElementById("currencySeg").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if (b) setCurrency(b.dataset.cur);
+});
+document.getElementById("propName").addEventListener("input", e=>{ state.meta.name = e.target.value; });
+document.getElementById("saveBtn").addEventListener("click", saveJson);
+document.getElementById("loadBtn").addEventListener("click", ()=> document.getElementById("fileInput").click());
+document.getElementById("fileInput").addEventListener("change", e=>{ if (e.target.files[0]) loadJson(e.target.files[0]); e.target.value=""; });
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if (!confirm("Reset all inputs to Romanian defaults?")) return;
+  state = defaults();
+  document.querySelectorAll("#currencySeg button").forEach(b=> b.classList.toggle("on", b.dataset.cur==="EUR"));
+  buildInputs(); refreshInputs(); render();
+});
+document.getElementById("tableSel").addEventListener("change", ()=> render());
+
+// init
+buildInputs();
+refreshInputs();
+render();
+</script>
+</body>
+</html>
